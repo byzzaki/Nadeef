@@ -1,0 +1,14 @@
+{
+  "name": "nadeef-os-v3-browser-demo",
+  "version": "0.3.0",
+  "private": true,
+  "description": "Nadeef OS V3 mobile-first static browser demo with local-only reference backend",
+  "engines": {"node": ">=20"},
+  "scripts": {
+    "test": "node tests/smoke.cjs && node tests/api-smoke.mjs",
+    "test:ui": "node tests/smoke.cjs",
+    "test:api": "node tests/api-smoke.mjs",
+    "export-fixtures": "node scripts/export-fixtures.cjs",
+    "backend": "node backend/server.mjs"
+  }
+}

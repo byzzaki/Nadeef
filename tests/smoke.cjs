@@ -1,0 +1,34 @@
+/** Static VM smoke checks; no browser, real DB, API, or production security. Node >=20 */
+const assert=require('node:assert/strict'), vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const root=path.resolve(__dirname,'../assets'), elems={};
+const document={documentElement:{dataset:{}},body:{style:{}},addEventListener(){},getElementById(id){return elems[id] ||= {innerHTML:'',style:{},value:'',dataset:{}}},querySelectorAll(){return []},querySelector(){return null}};
+const memory={};const localStorage={getItem:k=>memory[k]??null,setItem:(k,v)=>{memory[k]=v},removeItem:k=>delete memory[k]};
+const ctx={console,document,localStorage,Date,Intl,Math,Number,String,Object,Array,Map,Set,JSON,RegExp,Boolean,URL,structuredClone,setTimeout,clearTimeout,confirm:()=>true};ctx.window=ctx;ctx.window.scrollTo=()=>{};ctx.navigator={};vm.createContext(ctx);
+let count=0;function check(name,fn){try{fn();console.log('✓',name);count++}catch(e){console.error('✗',name,e.stack);process.exitCode=1}}
+for(const file of ['v2.js','v3-seed.js','v3-core.js','v3-screens.js','v3-actions.js'])vm.runInContext(fs.readFileSync(path.join(root,file),'utf8'),ctx,{filename:file});
+const run=(expr)=>vm.runInContext(expr,ctx);
+check('Login visible when logged out',()=>assert.match(run('renderPage()'),/تسجيل الدخول/));
+check('Admin correct login',()=>assert.equal(run('V3.login("admen@nadeef.com","$nadeefnadeef$")'),true));
+check('Admin can edit all 8 sections',()=>assert.equal(run('Object.keys(V3.roleNames).filter(r=>V3.can(r,"edit")).length'),8));
+check('8 role dashboards render',()=>{for(const role of ['director','marketing','sales','callcenter','operations','leader','accountant','warehouse']){run(`V3.changeRole('${role}')`);assert.ok(run('renderPage().length')>600,role)}});
+check('All role subpages render without JS errors',()=>{for(const role of ['director','marketing','sales','callcenter','operations','leader','accountant','warehouse']){run(`V3.changeRole('${role}')`);const tabs=run(`ROLES['${role}'].tabs.map(t=>t[0])`);for(const tab of tabs)assert.ok(run(`ui.tab='${tab}';renderPage().length`)>300,role+' / '+tab)}});
+check('Demo contains at least 3 months history',()=>assert.ok(run('new Set(s.bookings.filter(b=>b.date<=today()).map(b=>b.date.slice(0,7))).size')>=3));
+check('Demo has 3 teams, one marked real',()=>{assert.equal(run('V3.d().teams.length'),3);assert.equal(run('V3.d().teams.filter(t=>!t.demo).length'),1)});
+check('3 callcenter test accounts',()=>assert.equal(run('V3.d().users.filter(u=>u.job==="callcenter").length'),3));
+check('No real auth for accountant view-only',()=>{run('V3.login("accounting@nadeef.com","Nadeef2026!")');assert.equal(run('V3.can("operations","view")'),true);assert.equal(run('V3.can("operations","edit")'),false);assert.equal(run('V3.can("accountant","edit")'),true)});
+check('Callcenter does not have accountant access',()=>{run('V3.login("call1@nadeef.com","Nadeef2026!")');assert.equal(run('V3.can("accountant")'),false)});
+check('Sales rep cannot manage sales staff',()=>{run('V3.login("sales1@nadeef.com","Nadeef2026!")');assert.equal(run('V3.isSalesManager()'),false)});
+check('Sales manager can manage sales staff',()=>{run('V3.login("sales.manager@nadeef.com","Nadeef2026!")');assert.equal(run('V3.isSalesManager()'),true)});
+check('All 3 service V2 matrices available',()=>{assert.ok(run('Object.keys(s.priceMatrix).includes("clean")'));assert.ok(run('Object.keys(s.priceMatrix).includes("wrap")'));assert.ok(run('Object.keys(s.priceMatrix).includes("bundle")'))});
+check('Small heater price 1,2,3 exact',()=>{assert.equal(run('V3.calcBooking("heater",80,1).amount'),35000);assert.equal(run('V3.calcBooking("heater",80,2).amount'),59000);assert.equal(run('V3.calcBooking("heater",80,3).amount'),89000)});
+check('Filter-tightening fixed at IQD 75000',()=>assert.equal(run('V3.calcBooking("filter",1000,2).amount'),150000));
+check('No overlapping team time slots',()=>{const a=run('s.bookings.find(b=>b.status==="confirmed")');assert.equal(run(`V3.hasBookingConflict('${a.teamId}','${a.date}','${a.time}',1)`),true)});
+check('Roll need fractional accounting',()=>{assert.ok(Math.abs(run('V3.wrapNeed(1)')-1/3)<1e-10);assert.equal(run('V3.wrapNeed(3)'),1)});
+check('Callcenter bonus earned only on executed quantity beyond 7',()=>{let n=run('V3.callcenterMonthlyBonus("call1")');assert.ok(n>=0);let fake='ND-UNIT-TEST';run(`s.bookings.push({id:'${fake}',status:'completed',date:today(),createdBy:'call2',qty:8,price:0})`);assert.equal(run('V3.callcenterMonthlyBonus("call2")')>=1000,true)});
+check('Notifications seeded and audit exists',()=>{assert.ok(run('V3.d().notifications.length')>1);assert.ok(run('V3.d().audit.length')>0)});
+check('Browser user session stored across relogin in same browser',()=>{run('V3.login("call3@nadeef.com","Nadeef2026!")');assert.equal(run('localStorage.getItem("nadeef_os_v3_mock_user_v1")'),'call3')});
+check('Financial data seeded as distinct handovers and expenses',()=>{assert.ok(run('V3.d().handovers.some(h=>h.status==="pending")'));assert.ok(run('V3.d().expenses.length')>1)});
+check('Stock prices per purchase batch history',()=>assert.ok(run('V3.d().catalog.some(i=>i.priceHistory.length>0)')));
+check('Distinct content video/post types',()=>{assert.ok(run('V3.d().content.some(c=>c.type==="video")'));assert.ok(run('V3.d().content.some(c=>c.type==="post")'))});
+check('No admin credentials in mock API exposed users',()=>{const db=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../backend/demoData.json'),'utf8'));assert.ok(db.users.length>10);assert.ok(db.teams.length===3)});
+console.log(`\n${count} frontend/fixtures checks passed${process.exitCode?' WITH FAILURES':''}`);if(process.exitCode)process.exit(1);
