@@ -35,3 +35,10 @@
 | تطبيق PWA، Push notifications، AI/live channels | F | ليس ضمن demo GitHub Pages |
 
 إذا اختلف سلوك الديمو عن المتطلب المفصل، **ملف البرومبت المرجعي وPRD يحددان الهدف الإنتاجي**، مع فصل واضح بين المطلوب والمنفذ فعلياً.
+
+
+## UI/UX Mobile Refresh (2026-11-30)
+- **Implemented in browser demo:** all-page blue gradient section hero, floating phone bottom dock, revised onboarding login, role selection sheet, dark theme design, refined forms, single-purpose cards, progressive KPIs (4 shown, all expandable), mobile labeled-row tables, full-height bottom sheets, swipe-to-close and motion reduction.
+- **Preserved:** original V3 feature/data model, eight sections, existing modal action handlers and business logic.
+- **Verified:** 28 Node VM frontend checks and 10 demo API checks. No claim of actual device screenshot visual QA or production-ready server.
+- **Outstanding:** mobile device visual QA, live data synchronization, secure roles, external notifications and real integrations.
