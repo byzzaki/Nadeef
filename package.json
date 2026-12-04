@@ -1,0 +1,17 @@
+{
+  "name": "nadeef-os-v4-browser-demo",
+  "version": "0.4.0",
+  "private": true,
+  "description": "Nadeef OS V4, mobile-first GitHub Pages prototype with V6 booking regions, aftersales, academy and permissions demo",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node tests/smoke.cjs && node tests/api-smoke.mjs && node tests/v4-smoke.cjs",
+    "test:ui": "node tests/smoke.cjs",
+    "test:api": "node tests/api-smoke.mjs",
+    "export-fixtures": "node scripts/export-fixtures.cjs",
+    "backend": "node backend/server.mjs",
+    "test:v4": "node tests/v4-smoke.cjs"
+  }
+}
